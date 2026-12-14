@@ -725,16 +725,21 @@ const img = await cms.imageMap();          // { site_logo, site_footer_logo, sit
 const { codes, head_html, body_html } = await cms.tracking();
 ```
 
-Cookie consent — the package carries the **content**; you render the banner and store the
-consent yourself:
+Cookie consent (opt-in, KVKK/GDPR) — you render the banner, the package manages consent:
 
 ```jsx
 const c = await cms.cookie();
-// { enabled, position, theme, policy_link, texts: { title, message, accept_label, policy_label } }
-if (c.enabled && !localStorage.getItem('cookie-consent')) {
-  // render banner at c.position with c.theme, show c.texts.*, save consent on accept
+// { enabled, preferences, position, colors, policy_link,
+//   texts: { title, message, accept_label, reject_label, policy_label, … }, consent }
+const { ready, hasChoice, acceptAll, rejectAll, set } = useCookieConsent();
+if (c.enabled && ready && !hasChoice) {
+  // Accept · Reject (equally prominent) · Preferences when c.preferences
+  // acceptAll() / rejectAll() / set({ analytics, marketing })
 }
 ```
+
+While the banner is enabled, `tracking.head_html` starts with a Consent Mode v2
+"denied" default (`consent_mode: true`) — inject it into `<head>` on the server.
 
 ---
 

@@ -120,10 +120,11 @@ export function createClient(options = {}) {
 
         /**
          * Çerez politikası banner ayarları. Metinler istemcinin diline çözülür
-         * (eksik dil varsayılana düşer): `{ enabled, position, theme, show_reject,
-         * show_settings, policy_link, texts: { title, message, accept_label, … } }`.
-         * Banner'ı kendi frontend'iniz çizer; onay tercihini (cookie/localStorage)
-         * de siz saklarsınız.
+         * (eksik dil varsayılana düşer): `{ enabled, preferences, position, colors,
+         * policy_link, texts: { title, message, accept_label, reject_label, … }, consent }`.
+         * Banner'ı kendi frontend'iniz çizer (Kabul Et · Reddet eşit görünürlükte);
+         * butonlar `acceptAllCookies()` / `rejectAllCookies()` / `setConsent()` ya da
+         * `useCookieConsent()` ile bağlanır — seçim Consent Mode + Pixel'e iletilir.
          */
         cookie(opts) {
             return remember(`cookie:${opts?.locale ?? config.locale ?? ''}`, () => data(call('cookie', opts)), 30000);

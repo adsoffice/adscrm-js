@@ -397,24 +397,45 @@ const links = await cms.social();
 
 ### Çerez onay bandı
 
-`cms.cookie()` bandın ayarlarını + seçili dile çözülmüş metin ve bağlantıyı verir.
-Bandda yalnızca **Kabul Et** butonu ve bir **Çerez Politikası bağlantısı** vardır.
-Bandı ve onay tercihini (cookie/localStorage) **siz** çizip saklarsınız — paket sadece
-içeriği taşır.
+**KVKK açık rıza modeli.** `cms.cookie()` bandın ayarlarını + seçili dile çözülmüş
+metinleri verir. Bantta **Kabul Et · Reddet** (eşit görünürlükte, aynı `colors.button`)
+· `preferences` açıksa **Tercihler** · **Çerez Politikası bağlantısı** bulunur.
+"Devam ederek kabul etmiş sayılırsınız" türü örtülü onay geçerli değildir.
+
+Bant panelde açıksa `cms.tracking()` → `head_html` (`consent_mode: true`) en başta
+Google Consent Mode v2 **"denied"** varsayılanını ve `window.AdsConsent` API'sini getirir;
+Meta Pixel onaya kadar `revoke` ile bekler. **`head_html` sunucuda `<head>`'e basılmalıdır**
+— istemcide sonradan eklenirse etiketler onaydan önce çalışabilir.
 
 ```jsx
-const c = await cms.cookie();
-// { enabled, position, theme, policy_link,
-//   texts: { title, message, accept_label, policy_label } }
+"use client";
+import { useCookie, useCookieConsent } from '@adsoffice/adscrm/react';
 
-if (c.enabled && !localStorage.getItem('cookie-consent')) {
-  // banner'ı c.position / c.theme'e göre çiz:
-  //   <p>{c.texts.message} {c.policy_link && <a href={c.policy_link}>{c.texts.policy_label}</a>}</p>
-  //   <button onClick={() => accept()}>{c.texts.accept_label}</button>
+export function CookieBanner() {
+  const { enabled, banner } = useCookie();
+  const { ready, hasChoice, acceptAll, rejectAll } = useCookieConsent();
+  if (!enabled || !ready || hasChoice) return null;   // seçim varsa bant yok
+
+  const { texts, colors, policy_link } = banner;
+  const btn = { background: colors.button, color: colors.button_text };
+  return (
+    <div style={{ background: colors.bg, color: colors.text }}>
+      <p>{texts.message} {policy_link && <a href={policy_link}>{texts.policy_label}</a>}</p>
+      <button style={btn} onClick={acceptAll}>{texts.accept_label}</button>
+      <button style={btn} onClick={rejectAll}>{texts.reject_label}</button>  {/* Kabul kadar görünür */}
+    </div>
+  );
 }
 ```
 
-İstemci bileşenlerinde: `const { enabled, texts, banner } = useCookie()`.
+Tercihler panelinde: `set({ analytics: true, marketing: false })`. React dışında:
+`acceptAllCookies()` · `rejectAllCookies()` · `setConsent({...})` · `getConsent()` ·
+`hasConsentChoice()` (ana paketten). Seçim `localStorage.cookie_consent`'e
+(`"granted"` / `"denied"` / `{"analytics":…,"marketing":…}`) yazılır ve dataLayer'a
+`cookie_consent_update` olayı basılır.
+
+> **GTM:** Meta ve diğer reklam etiketlerinde *İzin Ayarları → Ek izin gerekli* →
+> `ad_storage` ekleyin (analiz etiketlerinde `analytics_storage`).
 
 ### Bakım modu (yayın şarteli)
 
@@ -665,7 +686,7 @@ function Arama() {
 }
 ```
 
-Mevcut hook'lar: `useSite` · `useLocales` · `useSocial` · `useCookie` · `useMaintenance` · `useSiteImages` · `useContentTypes` · `useUrls` ·
+Mevcut hook'lar: `useSite` · `useLocales` · `useSocial` · `useCookie` · `useCookieConsent` · `useMaintenance` · `useSiteImages` · `useContentTypes` · `useUrls` ·
 `useRoutes` · `useList` · `useItem` · `usePage` · `useCategories` · `useMenu` · `useMenuTree` · `useSlider` · `useView` · `useBlocks` ·
 `useStrings` · `useSearch` · `useAdsForm` — ve her şey için genel `useAdsCrmQuery(key, fetcher)`.
 

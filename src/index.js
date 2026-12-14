@@ -53,3 +53,14 @@ export {
     validateValues,
     loadCaptchaScript,
 } from './forms.js';
+
+export {
+    CONSENT_STORAGE_KEY,
+    CONSENT_EVENT,
+    consentSignals,
+    getConsent,
+    hasConsentChoice,
+    setConsent,
+    acceptAllCookies,
+    rejectAllCookies,
+} from './consent.js';

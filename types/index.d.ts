@@ -43,6 +43,7 @@ export interface SocialLink {
 }
 
 export type CookiePosition = 'bottom' | 'top' | 'bottom-left' | 'bottom-right' | 'center';
+/** @deprecated Renkler artık `colors` ile gelir. */
 export type CookieTheme = 'light' | 'dark';
 
 /** Çerez banner metinleri — istenen dile çözülmüş (eksik alan varsayılana düşer). */
@@ -51,22 +52,67 @@ export interface CookieTexts {
     message: string;
     /** "Kabul Et" butonu. */
     accept_label: string;
+    /** "Reddet" butonu — Kabul Et kadar görünür olmalıdır (KVKK). */
+    reject_label: string;
     /** "Çerez Politikası" bağlantısının metni. */
     policy_label: string;
+    /** "Tercihler" butonu (`preferences: true` iken). */
+    preferences_label: string;
+    /** Tercihler panelinde "Seçimi Kaydet" butonu. */
+    save_label: string;
+    necessary_label: string;
+    necessary_description: string;
+    analytics_label: string;
+    analytics_description: string;
+    marketing_label: string;
+    marketing_description: string;
+}
+
+/** Bant renkleri — Kabul ve Reddet aynı `button` rengini kullanır. */
+export interface CookieColors {
+    bg: string;
+    text: string;
+    button: string;
+    button_text: string;
+}
+
+export type CookieConsentCategory = 'necessary' | 'analytics' | 'marketing';
+
+/** Ziyaretçinin seçimi (zorunlu çerezler her zaman açıktır). */
+export interface CookieConsentChoice {
+    analytics: boolean;
+    marketing: boolean;
+}
+
+/** Onay altyapısı künyesi — tracking `head_html` ile gelen `window.AdsConsent`. */
+export interface CookieConsentInfo {
+    /** localStorage anahtarı: "cookie_consent" */
+    storage_key: string;
+    /** Global API adı: "AdsConsent" */
+    api: string;
+    /** Seçimde dataLayer'a basılan olay: "cookie_consent_update" */
+    event: string;
+    categories: CookieConsentCategory[];
 }
 
 /**
  * `GET /cookie` — çerez onay bandı ayarları (metinler + bağlantı diline çözülmüş).
- * Yalnızca **Kabul Et** butonu ve bir **Çerez Politikası bağlantısı** vardır
- * (reddet/ayarlar butonu yoktur).
+ * KVKK açık rıza modeli: **Kabul Et** · **Reddet** (eşit görünürlükte) ·
+ * `preferences` açıksa **Tercihler** + **Çerez Politikası bağlantısı**.
+ * Butonlar `useCookieConsent()` / `acceptAllCookies()` / `rejectAllCookies()` ile bağlanır.
  */
 export interface CookieBanner {
     enabled: boolean;
+    /** "Tercihler" butonu gösterilsin mi (analiz / pazarlama ayrı seçilir). */
+    preferences: boolean;
     position: CookiePosition;
-    theme: CookieTheme;
+    colors: CookieColors;
+    /** @deprecated Eski yanıtlar için; yerine `colors`. */
+    theme?: CookieTheme;
     /** Çerez Politikası sayfasının bağlantısı (istenen dile çözülmüş); yoksa null. */
     policy_link: string | null;
     texts: CookieTexts;
+    consent: CookieConsentInfo;
 }
 
 /** Bakım sayfası metinleri (istenen dile çözülmüş). */
@@ -137,6 +183,12 @@ export interface LocalesResponse {
 
 export interface Tracking {
     codes: TrackingCodes;
+    /**
+     * Çerez bandı açıksa true: `head_html` Consent Mode v2 "denied" varsayılanı +
+     * `window.AdsConsent` ile başlar, Meta Pixel onaya kadar `revoke` bekler.
+     * `head_html` SUNUCUDA `<head>`'e basılmalıdır.
+     */
+    consent_mode: boolean;
     head_html: string;
     body_html: string;
 }
@@ -904,3 +956,38 @@ export function optionLabel(field: FormField | null | undefined, value: unknown)
 export function initialValues(schema: FormSchema | null): Record<string, unknown>;
 export function validateValues(schema: FormSchema | null, values: Record<string, unknown>): Record<string, string>;
 export function loadCaptchaScript(provider: CaptchaProvider): Promise<unknown>;
+
+/* ── Çerez onayı (tarayıcı) ─────────────────────────────────────── */
+
+export const CONSENT_STORAGE_KEY: 'cookie_consent';
+export const CONSENT_EVENT: 'cookie_consent_update';
+/** Seçimi Consent Mode v2 sinyallerine çevirir. */
+export function consentSignals(choice: Partial<CookieConsentChoice> | null): {
+    analytics_storage: 'granted' | 'denied';
+    ad_storage: 'granted' | 'denied';
+    ad_user_data: 'granted' | 'denied';
+    ad_personalization: 'granted' | 'denied';
+};
+/** Kayıtlı seçim; yoksa (veya sunucuda) null. */
+export function getConsent(): CookieConsentChoice | null;
+export function hasConsentChoice(): boolean;
+/** Seçimi kaydeder, gtag + fbq'yu günceller, dataLayer'a olay basar. */
+export function setConsent(choice: Partial<CookieConsentChoice>): CookieConsentChoice | null;
+/** "Kabul Et" */
+export function acceptAllCookies(): CookieConsentChoice | null;
+/** "Reddet" */
+export function rejectAllCookies(): CookieConsentChoice | null;
+
+declare global {
+    interface Window {
+        /** Tracking `head_html` ile gelen onay API'si (çerez bandı açıksa). */
+        AdsConsent?: {
+            key: string;
+            get(): CookieConsentChoice | null;
+            hasChoice(): boolean;
+            set(choice: Partial<CookieConsentChoice>): CookieConsentChoice;
+            acceptAll(): CookieConsentChoice;
+            rejectAll(): CookieConsentChoice;
+        };
+    }
+}

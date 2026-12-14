@@ -25,6 +25,7 @@ import {
     validateValues,
 } from '../forms.js';
 import { isValidationError } from '../errors.js';
+import { getConsent, setConsent } from '../consent.js';
 
 /* ────────────────────────────────────────────────────────── context */
 
@@ -215,6 +216,42 @@ export function useCookie(options) {
         enabled: !!query.data?.enabled,
         texts: query.data?.texts ?? null,
     };
+}
+
+/**
+ * **Çerez onayı (KVKK açık rıza).** Bant butonlarının bağlanacağı durum + eylemler.
+ * Seçim `window.AdsConsent` (tracking `head_html`) üzerinden kaydedilir ve
+ * gtag Consent Mode + Meta Pixel'e iletilir.
+ *
+ * ```jsx
+ * const { enabled, texts, policy_link, preferences } = useCookie();
+ * const { ready, hasChoice, acceptAll, rejectAll, set } = useCookieConsent();
+ * if (!enabled || !ready || hasChoice) return null;
+ * // <button onClick={acceptAll}>{texts.accept_label}</button>
+ * // <button onClick={rejectAll}>{texts.reject_label}</button>   ← Kabul kadar görünür
+ * ```
+ *
+ * `ready` ilk render'da false'tur (SSR/hidrasyon uyumsuzluğu olmasın diye
+ * localStorage yalnızca mount sonrası okunur).
+ */
+export function useCookieConsent() {
+    const [ready, setReady] = useState(false);
+    const [choice, setChoice] = useState(null);
+
+    useEffect(() => {
+        setChoice(getConsent());
+        setReady(true);
+    }, []);
+
+    const set = useCallback((next) => {
+        const saved = setConsent(next);
+        setChoice(saved);
+        return saved;
+    }, []);
+    const acceptAll = useCallback(() => set({ analytics: true, marketing: true }), [set]);
+    const rejectAll = useCallback(() => set({ analytics: false, marketing: false }), [set]);
+
+    return { ready, choice, hasChoice: choice !== null, set, acceptAll, rejectAll };
 }
 
 /**

@@ -725,15 +725,21 @@ const img = await cms.imageMap();          // { site_logo, site_footer_logo, sit
 const { codes, head_html, body_html } = await cms.tracking();
 ```
 
-Çerez onayı — paket **içeriği** taşır; bandı siz çizer, onayı siz saklarsınız:
+Çerez onayı (KVKK açık rıza) — bandı siz çizersiniz, onayı paket yönetir:
 
 ```jsx
 const c = await cms.cookie();
-// { enabled, position, theme, policy_link, texts: { title, message, accept_label, policy_label } }
-if (c.enabled && !localStorage.getItem('cookie-consent')) {
-  // bandı c.position'da c.theme ile çiz, c.texts.* göster, kabulde onayı sakla
+// { enabled, preferences, position, colors, policy_link,
+//   texts: { title, message, accept_label, reject_label, policy_label, … }, consent }
+const { ready, hasChoice, acceptAll, rejectAll, set } = useCookieConsent();
+if (c.enabled && ready && !hasChoice) {
+  // Kabul Et · Reddet (eşit görünürlükte) · c.preferences ise Tercihler
+  // acceptAll() / rejectAll() / set({ analytics, marketing })
 }
 ```
+
+Bant açıkken `tracking.head_html` Consent Mode v2 "denied" varsayılanıyla başlar
+(`consent_mode: true`) — sunucuda `<head>`'e basın. Ayrıntı: README → *Çerez onay bandı*.
 
 ---
 

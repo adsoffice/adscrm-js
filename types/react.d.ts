@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject, FormEvent } from 'react';
 import type {
     AdsCrmClient, CaptchaProvider, CategoriesOptions, Category, CategoryNode, ContentItem,
-    ContentType, CookieBanner, CookieTexts,
+    ContentType, CookieBanner, CookieTexts, CookieConsentChoice,
     FormField, FormSchema, ListResponse, Locale, LocaleInfo, LocalesResponse, MaintenanceInfo,
     MaintenanceTexts, Menu,
     MenuTreeEntry, MenuTreeResponse, RequestOptions, RoutesOptions, RoutesResponse,
@@ -60,6 +60,21 @@ export function useCookie(options?: RequestOptions): QueryResult<CookieBanner> &
     banner: CookieBanner | null;
     enabled: boolean;
     texts: CookieTexts | null;
+};
+
+/**
+ * Çerez onayı — bant butonları buraya bağlanır (KVKK açık rıza).
+ * `ready` mount sonrası true olur; `hasChoice` true ise bant gösterilmez.
+ */
+export function useCookieConsent(): {
+    ready: boolean;
+    choice: CookieConsentChoice | null;
+    hasChoice: boolean;
+    set(choice: Partial<CookieConsentChoice>): CookieConsentChoice | null;
+    /** "Kabul Et" */
+    acceptAll(): CookieConsentChoice | null;
+    /** "Reddet" */
+    rejectAll(): CookieConsentChoice | null;
 };
 
 /**
