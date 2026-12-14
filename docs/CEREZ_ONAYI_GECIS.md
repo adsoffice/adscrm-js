@@ -43,10 +43,11 @@ AdsCRM ve `@adsoffice/adscrm` buna göre güncellendi. Panelde çerez bandı aç
 - **Tasarıma dokunulmaz** (projenin CLAUDE.MD §2). Tek DOM eklemesi **Reddet
   butonudur**: Kabul Et butonunun **birebir aynı** sınıflarıyla, hemen yanına eklenir.
   Yalnızca renkleri panelden ayrı gelir (`colors.reject_button` / `reject_button_text`),
-  bunlar da inline `style` ile bağlanır. Yeni CSS yazılmaz; stil dosyalarında diff olmaz.
+  bunlar da inline `style` ile bağlanır. Site stillerine yeni CSS yazılmaz (Tercihler paneli hariç, o da yalnızca bandın kendi modülüne).
 - Yeni bağımlılık eklenmez; yalnızca `@adsoffice/adscrm` güncellenir.
-- "Tercihler" paneli (analiz/reklam ayrı seçim) **kurulmaz**, çünkü yeni tasarım
-  gerektirir. Gerekirse ayrıca konuşulur. Altyapı hazırdır: `setConsent({ analytics, marketing })`.
+- "Tercihler" paneli (analiz/reklam ayrı seçim) **kurulur**, ama yalnızca panelde
+  `preferences` açıkken görünür. Kurulumu Adım 4.5'tedir; yeni stiller yalnızca bandın
+  kendi bileşen stiline (örn. `CookieConsent.module.scss`) yazılır, site stillerine dokunulmaz.
 - Kod yorumları ve commit mesajı Türkçe; faz başına tek commit.
 
 ---
@@ -160,12 +161,29 @@ Bant genelde `components/layout/CookieConsent.tsx` ya da benzeri bir istemci bil
    `useCookieConsent()` → `{ ready, hasChoice, acceptAll, rejectAll }` kullanılabilir.
 4. Bandın görünüm, konum, animasyon ve renk mantığına dokunma.
 
+### Adım 4.5 — Tercihler paneli (panelde `preferences` açıkken)
+
+Referans: adsoffice `components/layout/CookieConsent.tsx` + `CookieConsent.module.scss`.
+
+1. İçerik eşlemesine `preferences: raw.preferences === true` ve metinleri ekle:
+   `preferences_label`, `save_label`, `necessary_label/description`,
+   `analytics_label/description`, `marketing_label/description`.
+2. Bantta, Reddet'in yanına **"Tercihler"** düğmesi (politika bağlantısıyla aynı
+   sessiz dilde); yalnızca `preferences` true iken basılır.
+3. Tıklanınca bant içinde panel açılır (yeni sayfa/modal açılmaz):
+   - **Zorunlu** — işaretli ve kapatılamaz (`disabled`).
+   - **Analiz** ve **Reklam** — varsayılan **işaretsiz** (KVKK: önceden işaretli kutu rıza sayılmaz).
+   - **"Seçimi Kaydet"** → `setConsent({ analytics, marketing })`, bant kapanır.
+4. Kabul Et / Reddet panel açıkken de çalışmaya devam eder.
+5. Stiller yalnızca bandın kendi modülüne; renkler sitenin değişkenlerinden
+   (checkbox için `accent-color: var(--<buton-rengi-değişkeni>)`).
+
 ## Adım 5 — Kontrol
 
 ```bash
 npx tsc --noEmit
 npm run build
-git diff --stat -- scss/ css/ styles/ public/ images/ fonts/ '*.css' '*.scss'   # BOŞ olmalı
+git diff --stat -- scss/ css/ styles/ public/ images/ fonts/ '*.css' '*.scss'   # yalnızca bandın kendi modülü (ör. CookieConsent.module.scss) görünebilir
 git diff -U0 -- components/ app/ | grep -E '^[+-].*(class(Name)?=|<div|<section|<span)' | grep -v '^[+-][+-]'
 # ↑ yalnızca Reddet <button> satırı çıkmalı
 ```
