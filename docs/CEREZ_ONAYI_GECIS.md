@@ -41,8 +41,9 @@ AdsCRM ve `@adsoffice/adscrm` buna göre güncellendi. Panelde çerez bandı aç
 ## Kurallar (değişmez)
 
 - **Tasarıma dokunulmaz** (projenin CLAUDE.MD §2). Tek DOM eklemesi **Reddet
-  butonudur**: Kabul Et butonunun **birebir aynı** sınıfları ve görünümüyle, hemen
-  yanına eklenir. Yeni CSS yazılmaz; stil dosyalarında diff olmaz.
+  butonudur**: Kabul Et butonunun **birebir aynı** sınıflarıyla, hemen yanına eklenir.
+  Yalnızca renkleri panelden ayrı gelir (`colors.reject_button` / `reject_button_text`),
+  bunlar da inline `style` ile bağlanır. Yeni CSS yazılmaz; stil dosyalarında diff olmaz.
 - Yeni bağımlılık eklenmez; yalnızca `@adsoffice/adscrm` güncellenir.
 - "Tercihler" paneli (analiz/reklam ayrı seçim) **kurulmaz**, çünkü yeni tasarım
   gerektirir. Gerekirse ayrıca konuşulur. Altyapı hazırdır: `setConsent({ analytics, marketing })`.
@@ -132,8 +133,11 @@ GTM'in noscript iframe'i kalabilir.
 
 Bant genelde `components/layout/CookieConsent.tsx` ya da benzeri bir istemci bileşenidir.
 
-1. **İçerik eşlemesine** (`lib/content/cookie.ts` vb.) `rejectLabel` ekle:
-   `rejectLabel: text(texts.reject_label) || "Reddet"`.
+1. **İçerik eşlemesine** (`lib/content/cookie.ts` vb.) `rejectLabel` ve Reddet
+   renklerini ekle:
+   `rejectLabel: text(texts.reject_label) || "Reddet"` · renk eşlemesine
+   `rejectButton: colors.reject_button`, `rejectButtonText: colors.reject_button_text`
+   (panelde ayrı seçilmediyse API bunları Kabul Et renkleriyle aynı döndürür).
 2. **Eski anahtarı bırak.** Eski bant `localStorage`'a kendi anahtarını yazıyordu
    (`cookie-consent` vb.). O kayıt örtülü onayla alındığı için **geçersizdir**:
    mount'ta `localStorage.removeItem("<eski-anahtar>")` ile sil, bandın gösterilip
@@ -146,8 +150,12 @@ Bant genelde `components/layout/CookieConsent.tsx` ya da benzeri bir istemci bil
    const reject = () => { rejectAllCookies(); setVisible(false); };
 
    <button className={/* Kabul Et'in AYNI sınıfları */} onClick={accept}>{texts.acceptLabel}</button>
-   <button className={/* Kabul Et'in AYNI sınıfları */} onClick={reject}>{texts.rejectLabel}</button>
+   <button className={/* Kabul Et'in AYNI sınıfları */} style={rejectColors} onClick={reject}>{texts.rejectLabel}</button>
    ```
+   Kabul Et'in renkleri bantta nasıl bağlanıyorsa (CSS değişkeni ya da inline
+   `style`), Reddet'in renkleri de **aynı yöntemle ama yalnızca Reddet butonuna**
+   bağlanır. Örn. bant `--btn-bg` gibi değişkenleri sarmalayıcıya basıyorsa, Reddet
+   butonuna aynı değişkenleri `reject_button*` değerleriyle inline `style` olarak verin.
    Proje `AdsCrmProvider` + hook'larla çalışıyorsa bunun yerine
    `useCookieConsent()` → `{ ready, hasChoice, acceptAll, rejectAll }` kullanılabilir.
 4. Bandın görünüm, konum, animasyon ve renk mantığına dokunma.

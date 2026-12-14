@@ -68,12 +68,17 @@ export interface CookieTexts {
     marketing_description: string;
 }
 
-/** Bant renkleri — Kabul ve Reddet aynı `button` rengini kullanır. */
+/**
+ * Bant renkleri. Kabul Et: `button` / `button_text` · Reddet: `reject_button` /
+ * `reject_button_text` (panelde ayrı seçilir; seçilmediyse Kabul Et ile aynıdır).
+ */
 export interface CookieColors {
     bg: string;
     text: string;
     button: string;
     button_text: string;
+    reject_button: string;
+    reject_button_text: string;
 }
 
 export type CookieConsentCategory = 'necessary' | 'analytics' | 'marketing';

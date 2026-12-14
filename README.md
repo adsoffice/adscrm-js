@@ -398,7 +398,8 @@ const links = await cms.social();
 ### Çerez onay bandı
 
 **KVKK açık rıza modeli.** `cms.cookie()` bandın ayarlarını + seçili dile çözülmüş
-metinleri verir. Bantta **Kabul Et · Reddet** (eşit görünürlükte, aynı `colors.button`)
+metinleri verir. Bantta **Kabul Et · Reddet** (eşit görünürlükte; renkler panelde ayrı:
+`colors.button*` / `colors.reject_button*`)
 · `preferences` açıksa **Tercihler** · **Çerez Politikası bağlantısı** bulunur.
 "Devam ederek kabul etmiş sayılırsınız" türü örtülü onay geçerli değildir.
 
@@ -417,12 +418,13 @@ export function CookieBanner() {
   if (!enabled || !ready || hasChoice) return null;   // seçim varsa bant yok
 
   const { texts, colors, policy_link } = banner;
-  const btn = { background: colors.button, color: colors.button_text };
+  const accept = { background: colors.button, color: colors.button_text };
+  const reject = { background: colors.reject_button, color: colors.reject_button_text };
   return (
     <div style={{ background: colors.bg, color: colors.text }}>
       <p>{texts.message} {policy_link && <a href={policy_link}>{texts.policy_label}</a>}</p>
-      <button style={btn} onClick={acceptAll}>{texts.accept_label}</button>
-      <button style={btn} onClick={rejectAll}>{texts.reject_label}</button>  {/* Kabul kadar görünür */}
+      <button style={accept} onClick={acceptAll}>{texts.accept_label}</button>
+      <button style={reject} onClick={rejectAll}>{texts.reject_label}</button>  {/* aynı boyut, Kabul kadar görünür */}
     </div>
   );
 }
