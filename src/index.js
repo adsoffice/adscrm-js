@@ -58,6 +58,8 @@ export {
     CONSENT_STORAGE_KEY,
     CONSENT_EVENT,
     consentSignals,
+    consentBootstrapScript,
+    pixelConsentCommand,
     getConsent,
     hasConsentChoice,
     setConsent,

@@ -437,6 +437,22 @@ Tercihler panelinde: `set({ analytics: true, marketing: false })`. React dışı
 > **GTM:** Meta ve diğer reklam etiketlerinde *İzin Ayarları → Ek izin gerekli* →
 > `ad_storage` ekleyin (analiz etiketlerinde `analytics_storage`).
 
+**İzleme kodlarını `head_html` yerine ham ID'lerden (`codes.*`) kendisi kuran projeler**
+sunucu tarafındaki onay kapısından yararlanamaz; aynı davranışı iki yardımcıyla kurar:
+
+```tsx
+import { consentBootstrapScript, pixelConsentCommand } from '@adsoffice/adscrm';
+const { consent_mode } = await cms.tracking();
+
+// 1) <head> içinde, gtag/GTM/Pixel'den ÖNCE (yalnızca consent_mode true iken):
+{consent_mode && <script dangerouslySetInnerHTML={{ __html: consentBootstrapScript() }} />}
+
+// 2) Pixel betiğinde fbq('init', …)'ten hemen önce:
+`…fbevents.js');${consent_mode ? pixelConsentCommand() : ''}fbq('init','${pixel}');…`
+
+// 3) consent_mode true iken Pixel'in <noscript><img> fallback'ini basmayın.
+```
+
 ### Bakım modu (yayın şarteli)
 
 Panelde **Ayarlar → Site Durumu** altında her sitenin bir **yayın şarteli** vardır.

@@ -25,6 +25,7 @@
   "files": [
     "src",
     "types",
+    "docs",
     "README.md",
     "LICENSE"
   ],

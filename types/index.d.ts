@@ -968,6 +968,14 @@ export function consentSignals(choice: Partial<CookieConsentChoice> | null): {
     ad_user_data: 'granted' | 'denied';
     ad_personalization: 'granted' | 'denied';
 };
+/**
+ * Onay başlangıç betiği (Consent Mode v2 "denied" + kayıtlı seçim + window.AdsConsent).
+ * İzleme kodlarını ham ID'lerden kendisi kuran projeler, çerez bandı açıkken bunu
+ * `<head>`'e gtag/GTM/Pixel'den ÖNCE satır içi `<script>` olarak basar.
+ */
+export function consentBootstrapScript(): string;
+/** `fbq('init')`'ten hemen önce eklenecek Pixel onay komutu (izin yoksa revoke). */
+export function pixelConsentCommand(): string;
 /** Kayıtlı seçim; yoksa (veya sunucuda) null. */
 export function getConsent(): CookieConsentChoice | null;
 export function hasConsentChoice(): boolean;
