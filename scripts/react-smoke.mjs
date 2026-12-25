@@ -11,7 +11,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { createClient } from '../src/index.js';
 import { AdsCrmProvider, Captcha, useAdsCrm, useAdsCrmQuery, useAdsForm } from '../src/react/index.js';
-import { buildSubmitBody, fieldChoices, initialValues, normalizeCaptcha, optionLabel, validateValues } from '../src/forms.js';
+import {
+    buildSubmitBody, fieldChoices, hasFiles, initialValues, normalizeCaptcha, optionLabel, toFormData, validateValues,
+} from '../src/forms.js';
 
 let failed = 0;
 const check = (label, condition, extra = '') => {
@@ -66,6 +68,51 @@ check(
     'fieldChoices() option_labels yoksa değere düşer',
     fieldChoices({ options: ['a', 'b'] }).every((o) => o.value === o.label),
 );
+
+// Dosya alanı: ön denetim + multipart gövde.
+const fileSchema = {
+    max_total_size: 250,
+    fields: [
+        { name: 'cv', label: 'CV', type: 'file', required: true, extensions: ['pdf'], max_size: 100, multiple: false, max_files: 1 },
+        { name: 'ekler', label: 'Ekler', type: 'file', extensions: ['pdf'], max_size: 100, multiple: true, max_files: 2 },
+    ],
+};
+const file = (name, size = 10) => new File(['x'.repeat(size)], name, { type: 'application/pdf' });
+const fileErrors = (values) => validateValues(fileSchema, values);
+check('initialValues() dosya', JSON.stringify(initialValues(fileSchema)) === '{"cv":null,"ekler":[]}');
+check('dosya zorunlu', fileErrors({ cv: null }).cv === 'CV zorunludur.');
+check('dosya türü', fileErrors({ cv: file('a.exe') }).cv?.includes('pdf'));
+check('dosya boyutu', fileErrors({ cv: file('a.pdf', 101) }).cv?.includes('boyutu'));
+check('dosya adedi', fileErrors({ cv: file('a.pdf'), ekler: [file('1.pdf'), file('2.pdf'), file('3.pdf')] }).ekler?.includes('2 dosya'));
+check('toplam boyut', !!fileErrors({ cv: file('a.pdf', 100), ekler: [file('1.pdf', 100), file('2.pdf', 100)] }).ekler);
+check('dosya temiz', Object.keys(fileErrors({ cv: file('A.PDF') })).length === 0);
+check('hasFiles()', hasFiles({ a: 'x', cv: file('a.pdf') }) && !hasFiles({ a: 'x', b: [], c: null }));
+
+const sent = [];
+const uploader = createClient({
+    baseUrl: 'https://example.test',
+    token: 'sk_test',
+    headers: { 'content-type': 'application/json' },
+    fetch: async (url, init) => {
+        sent.push(init);
+        return new Response('{"message":"ok","id":1}', { status: 201 });
+    },
+});
+await uploader.submitForm('kariyer', { ad: 'Ali', kvkk: true, bos: null, cv: file('cv.pdf'), ekler: [file('1.pdf'), file('2.pdf')] }, {
+    captcha: { provider: 'honeypot', field: '_gotcha' }, honeypot: '',
+});
+const parts = [...sent[0].body.entries()].map(([k, v]) => `${k}=${v.name ?? v}`).join('&');
+check(
+    'submitForm() dosyayla multipart',
+    parts === 'data[ad]=Ali&data[kvkk]=1&data[cv]=cv.pdf&data[ekler][]=1.pdf&data[ekler][]=2.pdf&_gotcha=',
+    parts,
+);
+check('multipart Content-Type fetch\'e bırakılır', !Object.keys(sent[0].headers).some((k) => k.toLowerCase() === 'content-type'));
+const incoming = toFormData(buildSubmitBody({ cv: file('cv.pdf') }));
+await uploader.submitForm('kariyer', incoming);
+check('submitForm() hazır FormData', sent[1].body === incoming);
+await uploader.submitForm('iletisim', { ad: 'Ali' });
+check('submitForm() dosyasız JSON', sent[2].body === '{"data":{"ad":"Ali"}}');
 
 console.log('\n── bileşen render ─────────────────────────');
 

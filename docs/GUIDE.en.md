@@ -625,6 +625,8 @@ export function ContactForm({ slug = 'contact' }) {
             </select>
           ) : field.type === 'textarea' ? (
             <textarea value={form.values[field.name] ?? ''} onChange={(e) => form.setValue(field.name, e.target.value)} />
+          ) : field.type === 'file' ? (
+            <input type="file" accept={field.accept} multiple={field.multiple} onChange={(e) => form.setValue(field.name, e.target.files)} />
           ) : (
             <input
               type={field.type === 'email' ? 'email' : field.type === 'tel' ? 'tel' : 'text'}
@@ -671,9 +673,15 @@ import { isValidationError, isRateLimited, isNotFound } from '@adsoffice/adscrm'
 
 export async function POST(request, { params }) {
   const { slug } = await params;
-  const { values, captcha, honeypot } = await request.json();
+  const isMultipart = (request.headers.get('content-type') || '').startsWith('multipart/form-data');
   try {
-    const result = await cms.submitForm(slug, values, { captcha, honeypot });
+    let result;
+    if (isMultipart) {
+      result = await cms.submitForm(slug, await request.formData()); // file uploads are forwarded as is
+    } else {
+      const { values, captcha, honeypot } = await request.json();
+      result = await cms.submitForm(slug, values, { captcha, honeypot });
+    }
     return Response.json(result);
   } catch (e) {
     if (isValidationError(e)) return Response.json({ errors: e.fieldErrors() }, { status: 422 });
@@ -696,6 +704,27 @@ export async function GET(_request, { params }) {
 Then point the form at your proxy instead of the CMS directly. The four captcha providers
 (`honeypot`, `math`, `recaptcha`, `turnstile`) are configured in the panel; `<Captcha>` renders
 the right widget automatically and only the public `site_key` ever reaches the browser.
+
+### File uploads
+
+For a **File upload** field, the allowed types, size and count come from the field settings in the
+panel (`field.accept`, `extensions`, `max_size`, `multiple`, `max_files`; `max_total_size` on the
+form). `useAdsForm` checks them before sending and the server validates again (content included).
+
+`submitForm` switches to a multipart body when the values contain a file. If you post to your own
+proxy yourself, build the body the same way; the proxy forwards it untouched:
+
+```js
+import { buildSubmitBody, hasFiles, toFormData } from '@adsoffice/adscrm';
+
+const body = hasFiles(values)
+  ? toFormData({ ...buildSubmitBody(values, { captcha, honeypot }), locale })
+  : JSON.stringify({ values, captcha, honeypot });
+await fetch(`/api/forms/${slug}`, { method: 'POST', body }); // never set Content-Type by hand for multipart
+```
+
+> Your site's reverse proxy must accept the body too (nginx: `client_max_body_size 26M`). Serverless
+> hosts may cap request bodies lower; pick the field limit accordingly.
 
 > **Multilingual forms** work with no extra effort: the client's locale is attached to every
 > request, so labels, option labels and the success message all come back translated. Select

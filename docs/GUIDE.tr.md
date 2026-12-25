@@ -626,6 +626,8 @@ export function IletisimFormu({ slug = 'iletisim' }) {
             </select>
           ) : field.type === 'textarea' ? (
             <textarea value={form.values[field.name] ?? ''} onChange={(e) => form.setValue(field.name, e.target.value)} />
+          ) : field.type === 'file' ? (
+            <input type="file" accept={field.accept} multiple={field.multiple} onChange={(e) => form.setValue(field.name, e.target.files)} />
           ) : (
             <input
               type={field.type === 'email' ? 'email' : field.type === 'tel' ? 'tel' : 'text'}
@@ -672,9 +674,15 @@ import { isValidationError, isRateLimited, isNotFound } from '@adsoffice/adscrm'
 
 export async function POST(request, { params }) {
   const { slug } = await params;
-  const { values, captcha, honeypot } = await request.json();
+  const isMultipart = (request.headers.get('content-type') || '').startsWith('multipart/form-data');
   try {
-    const result = await cms.submitForm(slug, values, { captcha, honeypot });
+    let result;
+    if (isMultipart) {
+      result = await cms.submitForm(slug, await request.formData()); // dosyalı gövde aynen iletilir
+    } else {
+      const { values, captcha, honeypot } = await request.json();
+      result = await cms.submitForm(slug, values, { captcha, honeypot });
+    }
     return Response.json(result);
   } catch (e) {
     if (isValidationError(e)) return Response.json({ errors: e.fieldErrors() }, { status: 422 });
@@ -697,6 +705,27 @@ export async function GET(_request, { params }) {
 Sonra formu doğrudan CMS yerine kendi proxy'nize yöneltin. Dört captcha sağlayıcısı (`honeypot`,
 `math`, `recaptcha`, `turnstile`) panelde ayarlanır; `<Captcha>` doğru widget'ı otomatik basar ve
 tarayıcıya yalnızca public `site_key` ulaşır.
+
+### Dosya yükleme
+
+Panelde **Dosya yükleme** tipindeki alanın izin verilen türleri, boyutu ve adedi alan ayarlarından
+gelir (`field.accept`, `extensions`, `max_size`, `multiple`, `max_files`; form kökünde
+`max_total_size`). `useAdsForm` bunları göndermeden denetler, sunucu yeniden doğrular (içerik dahil).
+
+`submitForm` değerlerde dosya görünce gövdeyi multipart gönderir. Formu proxy'nize kendiniz
+gönderiyorsanız gövdeyi aynı biçimde kurun; proxy olduğu gibi iletir:
+
+```js
+import { buildSubmitBody, hasFiles, toFormData } from '@adsoffice/adscrm';
+
+const body = hasFiles(values)
+  ? toFormData({ ...buildSubmitBody(values, { captcha, honeypot }), locale })
+  : JSON.stringify({ values, captcha, honeypot });
+await fetch(`/api/forms/${slug}`, { method: 'POST', body }); // multipart'ta Content-Type'ı elle vermeyin
+```
+
+> Sitenizin ters vekili de gövdeyi kabul etmeli (nginx: `client_max_body_size 26M`). Sunucusuz
+> barındırmada platformun istek gövdesi sınırı daha düşük olabilir; alan sınırını ona göre seçin.
 
 > **Çok dilli formlar** ek çaba gerektirmez: istemcinin dili her isteğe eklenir; etiketler, seçenek
 > etiketleri ve başarı mesajı çevrilmiş gelir. Açılır listeler görüntü dili ne olursa olsun aynı

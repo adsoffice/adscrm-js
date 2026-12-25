@@ -182,6 +182,7 @@ export interface AdsFormState {
     loadError: Error | null;
 
     values: Record<string, unknown>;
+    /** Dosya alanında `event.target.files` doğrudan verilebilir. */
     setValue(name: string, value: unknown): void;
     setValues(values: Record<string, unknown>): void;
     errors: Record<string, string | undefined>;

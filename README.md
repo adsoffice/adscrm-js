@@ -741,6 +741,13 @@ export function IletisimFormu() {
               <option value="">—</option>
               {field.choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
+          ) : field.type === 'file' ? (
+            <input
+              type="file"
+              accept={field.accept}
+              multiple={field.multiple}
+              onChange={(e) => form.setValue(field.name, e.target.files)}
+            />
           ) : (
             <input
               type={field.type === 'email' ? 'email' : 'text'}
@@ -760,6 +767,28 @@ export function IletisimFormu() {
   );
 }
 ```
+
+### Dosya alanları
+
+Panelde alana **Dosya yükleme** tipi verilince izin verilen türler, dosya boyutu ve adet de
+orada ayarlanır; şema bunları hazır getirir:
+
+| Alan | Anlamı |
+|------|--------|
+| `accept` | `<input accept>` için hazır değer (`.pdf,.jpg,.jpeg`) |
+| `extensions` | İzin verilen uzantılar |
+| `max_size` / `max_size_mb` | Dosya başına sınır (bayt / MB) |
+| `multiple`, `max_files` | Çoklu dosya ve azami adet |
+
+Formun kökündeki `max_total_size` tek gönderimin toplam dosya sınırıdır (bayt).
+
+- `form.setValue(ad, e.target.files)` yeterlidir; hook tekli/çoklu ayrımını yapar ve
+  türü, boyutu, adedi göndermeden denetler (sunucu yine doğrular).
+- Değerlerde `File`/`Blob` varsa `submitForm` gövdeyi **multipart** gönderir; yoksa JSON kalır.
+- Dosyalar herkese açık değildir; panelde Gelen Kutusu'ndan indirilir ve bildirim e-postasına eklenir.
+- Dosyalı gönderimin zaman aşımı 120 sn'dir; `submitForm(…, { timeout })` ile değişir.
+- Kendi proxy'nizi kullanıyorsanız gelen gövdeyi aynen iletin: `cms.submitForm(slug, await request.formData())`
+  (tam örnek: [GUIDE.tr.md §13](docs/GUIDE.tr.md#dosya-yükleme)).
 
 ### Çok dilli formlar
 
@@ -810,7 +839,7 @@ await cms.form('iletisim', { locale: 'en' });
 await cms.submitForm('iletisim', values, { locale: 'en' }); // yanıttaki `message` de İngilizce
 ```
 
-Gövde `{ data: { … } }` biçiminde gider; captcha alanları kökte taşınır. Gönderim sınırı
+Gövde `{ data: { … } }` biçiminde (dosya varsa aynı yapıda multipart) gider; captcha alanları kökte taşınır. Gönderim sınırı
 **10 istek/dk**'dır (`AdsCrmRateLimitError`).
 
 ---

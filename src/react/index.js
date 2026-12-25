@@ -22,6 +22,7 @@ import {
     loadCaptchaScript,
     normalizeCaptcha,
     optionLabel,
+    toFiles,
     validateValues,
 } from '../forms.js';
 import { isValidationError } from '../errors.js';
@@ -592,9 +593,16 @@ export function useAdsForm(slug, { onSuccess, onError, validate = true } = {}) {
     }, [settings.provider]);
 
     const setValue = useCallback((name, value) => {
-        setValues((v) => ({ ...v, [name]: value }));
+        const field = schema?.fields?.find((f) => f.name === name);
+        let next = value;
+        if (field?.type === 'file') {
+            // `event.target.files` canlı bir listedir → dosyaları hemen diziye al.
+            const files = toFiles(value);
+            next = field.multiple ? files : (files[0] ?? null);
+        }
+        setValues((v) => ({ ...v, [name]: next }));
         setErrors((e) => (e[name] ? { ...e, [name]: undefined } : e));
-    }, []);
+    }, [schema]);
 
     const reset = useCallback(() => {
         setValues(schema ? buildInitialValues(schema) : {});

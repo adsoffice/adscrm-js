@@ -43,6 +43,15 @@ export function ContactForm({ slug = 'iletisim' }) {
                                 <option key={option} value={option}>{option}</option>
                             ))}
                         </select>
+                    ) : field.type === 'file' ? (
+                        <input
+                            id={field.name}
+                            type="file"
+                            accept={field.accept}
+                            multiple={field.multiple}
+                            onChange={(event) => form.setValue(field.name, event.target.files)}
+                            aria-invalid={form.errors[field.name] ? 'true' : undefined}
+                        />
                     ) : field.type === 'checkbox' ? (
                         <input
                             id={field.name}

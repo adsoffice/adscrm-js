@@ -1,8 +1,11 @@
 import { buildBase, request } from './http.js';
 import { resolveRoute, sectionPath, itemPath, alternatePaths, toSegments } from './routing.js';
-import { buildSubmitBody } from './forms.js';
+import { buildSubmitBody, hasFiles, toFormData } from './forms.js';
 import { findRedirect, normalizeRedirectPath } from './redirects.js';
 import { isMaintenance, isNotFound } from './errors.js';
+
+/** Dosyalı form gönderiminin zaman aşımı (ms) — `timeout` seçeneğiyle değişir. */
+const UPLOAD_TIMEOUT = 120000;
 
 const DEFAULTS = {
     locale: undefined,
@@ -452,13 +455,23 @@ export function createClient(options = {}) {
         /**
          * Form gönderimi (tek yazma ucu, 10 istek/dk).
          * `values` alan adı → değer; captcha bilgisi ayrı verilir.
+         *
+         * Değerlerde `File`/`Blob` varsa gövde kendiliğinden multipart olur.
+         * `values` yerine hazır `FormData` da verilebilir (proxy: tarayıcıdan gelen
+         * gövde olduğu gibi iletilir; captcha alanları zaten içindedir).
          */
         submitForm(slug, values, { captcha, honeypot, ...opts } = {}) {
+            const ready = typeof FormData !== 'undefined' && values instanceof FormData;
+            const body = ready ? values : buildSubmitBody(values, { captcha, honeypot });
+            const multipart = ready || hasFiles(values);
+
             return call(`forms/${slug}/submit`, {
+                // Dosya yükleme öntanımlı 15 sn'ye sığmayabilir.
+                ...(multipart ? { timeout: Math.max(config.timeout || 0, UPLOAD_TIMEOUT) } : {}),
                 ...opts,
                 method: 'POST',
                 revalidate: 0,
-                body: buildSubmitBody(values, { captcha, honeypot }),
+                body: multipart && !ready ? toFormData(body) : body,
             });
         },
 

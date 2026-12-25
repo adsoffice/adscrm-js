@@ -593,6 +593,18 @@ export interface FormField {
     choices?: FormChoice[];
     placeholder?: string;
     default?: unknown;
+
+    /* ── Yalnızca `type: 'file'` ── */
+    /** İzin verilen uzantılar (noktasız): `['pdf', 'jpg', 'jpeg']`. */
+    extensions?: string[];
+    /** `<input type="file" accept>` için hazır değer: `.pdf,.jpg,.jpeg`. */
+    accept?: string;
+    /** Dosya başına üst sınır (MB). */
+    max_size_mb?: number;
+    /** Dosya başına üst sınır (bayt) — sunucunun gerçekte uyguladığı. */
+    max_size?: number;
+    multiple?: boolean;
+    max_files?: number;
 }
 
 export interface FormSchema {
@@ -602,6 +614,8 @@ export interface FormSchema {
     /** Şemanın çözüldüğü dil (istenen dil sitede etkin değilse varsayılan). */
     locale?: Locale;
     fields: FormField[];
+    /** Dosya alanı olan formlarda tek gönderimin toplam dosya sınırı (bayt). */
+    max_total_size?: number;
     captcha: {
         enabled: boolean;
         provider: CaptchaProvider;
@@ -653,6 +667,8 @@ export interface RequestOptions {
     headers?: Record<string, string>;
     /** Ek sorgu parametreleri. */
     query?: Record<string, string | number | boolean | undefined>;
+    /** Zaman aşımı (ms); istemci ayarını ezer. Dosyalı form gönderiminde öntanımlı 120000. */
+    timeout?: number;
     retries?: number;
 }
 
@@ -788,7 +804,8 @@ export interface AdsCrmClient {
     formCaptcha(slug: string, options?: RequestOptions): Promise<CaptchaChallenge>;
     submitForm(
         slug: string,
-        values: Record<string, unknown>,
+        /** Dosya içeren değerler ya da hazır `FormData` multipart olarak gider. */
+        values: Record<string, unknown> | FormData,
         options?: RequestOptions & { captcha?: CaptchaPayload; honeypot?: string },
     ): Promise<SubmitResult>;
 
@@ -960,6 +977,13 @@ export function fieldChoices(field: FormField | null | undefined): FormChoice[];
 export function optionLabel(field: FormField | null | undefined, value: unknown): string;
 export function initialValues(schema: FormSchema | null): Record<string, unknown>;
 export function validateValues(schema: FormSchema | null, values: Record<string, unknown>): Record<string, string>;
+/** Dosya alanını şemadaki kurallarla denetler; sorun yoksa `null`. */
+export function validateFiles(field: FormField, value: unknown): string | null;
+/** File · File[] · FileList · boş → dosya dizisi. */
+export function toFiles(value: unknown): Blob[];
+export function hasFiles(values: Record<string, unknown>): boolean;
+/** `buildSubmitBody()` çıktısını multipart gövdeye çevirir (`data[ad]`, kökte captcha). */
+export function toFormData(body: Record<string, unknown>): FormData;
 export function loadCaptchaScript(provider: CaptchaProvider): Promise<unknown>;
 
 /* ── Çerez onayı (tarayıcı) ─────────────────────────────────────── */

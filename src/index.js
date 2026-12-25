@@ -51,6 +51,10 @@ export {
     optionLabel,
     initialValues,
     validateValues,
+    validateFiles,
+    toFiles,
+    hasFiles,
+    toFormData,
     loadCaptchaScript,
 } from './forms.js';
 

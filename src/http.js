@@ -55,6 +55,7 @@ export async function request(config, path, options = {}) {
         signal,
         headers = {},
         retries,
+        timeout = config.timeout,
     } = options;
 
     // Dil önceliği: çağrı > sorgu > istemci varsayılanı. `locale: null` ile kapatılabilir.
@@ -80,8 +81,16 @@ export async function request(config, path, options = {}) {
     };
 
     if (body !== undefined) {
-        init.headers['Content-Type'] = 'application/json';
-        init.body = JSON.stringify(body);
+        if (typeof FormData !== 'undefined' && body instanceof FormData) {
+            // Content-Type'ı (boundary ile) fetch kendisi yazar; elle verilen bozar.
+            for (const key of Object.keys(init.headers)) {
+                if (key.toLowerCase() === 'content-type') delete init.headers[key];
+            }
+            init.body = body;
+        } else {
+            init.headers['Content-Type'] = 'application/json';
+            init.body = JSON.stringify(body);
+        }
     }
 
     // Next.js önbellek seçenekleri — Next dışında zararsızca yok sayılır.
@@ -102,7 +111,6 @@ export async function request(config, path, options = {}) {
 
     for (;;) {
         let response;
-        const timeout = config.timeout;
         let timer = null;
         let controller = null;
 
