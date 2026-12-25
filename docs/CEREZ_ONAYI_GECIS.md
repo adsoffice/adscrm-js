@@ -1,7 +1,7 @@
 # Çerez Onayı (KVKK) — Mevcut Projeleri Güncelleme Tarifi
 
 > **Kime:** AdsCRM'e bağlı Next.js sitelerini güncelleyen yazılımcılar.
-> **Nasıl kullanılır:** Projeyi Claude Code ile açın ve şunu yazın:
+> **Nasıl kullanılır:** Projeyi kod asistanınızla açın ve şunu yazın:
 > *"`node_modules/@adsoffice/adscrm/docs/CEREZ_ONAYI_GECIS.md` dosyasındaki tarifi
 > bu projeye uygula."* (Paket güncellendikten sonra dosya orada olur; olmazsa bu
 > dosyanın içeriğini yapıştırın.)
@@ -40,7 +40,7 @@ AdsCRM ve `@adsoffice/adscrm` buna göre güncellendi. Panelde çerez bandı aç
 
 ## Kurallar (değişmez)
 
-- **Tasarıma dokunulmaz** (projenin CLAUDE.MD §2). Tek DOM eklemesi **Reddet
+- **Tasarıma dokunulmaz** (projenin entegrasyon rehberi §2). Tek DOM eklemesi **Reddet
   butonudur**: Kabul Et butonunun **birebir aynı** sınıflarıyla, hemen yanına eklenir.
   Yalnızca renkleri panelden ayrı gelir (`colors.reject_button` / `reject_button_text`),
   bunlar da inline `style` ile bağlanır. Site stillerine yeni CSS yazılmaz (Tercihler paneli hariç, o da yalnızca bandın kendi modülüne).
