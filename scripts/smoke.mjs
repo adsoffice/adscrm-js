@@ -6,7 +6,7 @@
  * Salt okunur uçları çağırır; hiçbir şey yazmaz (form gönderimi denenmez,
  * yalnızca şema + captcha meydan okuması okunur).
  */
-import { isNotFound, resolveRoute, toMetadata, buildSubmitBody, fieldChoices, findRedirect } from '../src/index.js';
+import { isNotFound, resolveRoute, toMetadata, buildSubmitBody, fieldChoices, findRedirect, toRelations } from '../src/index.js';
 import { createCmsClient, staticSectionParams, pageMetadata } from '../src/next/index.js';
 
 const cms = createCmsClient({
@@ -276,6 +276,13 @@ await step('resolveRedirect() eşleşmeyen → null', async () => {
     const hit = await cms.resolveRedirect('/kesinlikle-boyle-bir-yol-yok-42');
     if (hit) throw new Error(`beklenmedik eşleşme: ${hit.target}`);
     return 'null';
+});
+
+await step('toRelations() tekil · çoklu · boş', () => {
+    const rel = { id: 1, kind: 'item', slug: 'a', type: 'projeler', title: 'A' };
+    const counts = [toRelations(rel), toRelations([rel, rel]), toRelations([]), toRelations(null), toRelations(undefined)].map((l) => l.length);
+    if (counts.join() !== '1,2,0,0,0') throw new Error(counts.join());
+    return counts.join(' · ');
 });
 
 console.log('\n── next.js yardımcıları ───────────────────');

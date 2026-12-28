@@ -417,12 +417,19 @@ export interface CategoryRelationValue {
  * `relation` alanının değeri. Alan panelde bir sitemap bölümüne (sayfa) ya da
  * kategorilere bağlanır; hangisi olduğu `kind` ile ayırt edilir. İlişki yoksa,
  * hedef silinmişse ya da kategorinin bölümünde kategoriler kapalıysa `null`.
+ * Alanda "Çoklu seçim" açıksa değer `MultiRelationValue` olur.
  */
 export type RelationValue = ItemRelationValue | CategoryRelationValue;
 
+/**
+ * Çoklu seçimli `relation` alanının değeri (`config.multiple: true`): künyeler
+ * seçim sırasıyla gelir, silinmiş/gizli kayıtlar düşer; seçim yoksa `[]`.
+ */
+export type MultiRelationValue = RelationValue[];
+
 export type FieldValue =
     | string | number | boolean | null
-    | string[] | GalleryValue | CategoryValue[] | RelationValue
+    | string[] | GalleryValue | CategoryValue[] | RelationValue | MultiRelationValue
     | Record<string, unknown> | unknown[];
 
 /**
@@ -954,6 +961,8 @@ export interface MetadataOptions {
     type?: string;
 }
 
+/** İlişki değerini her zaman diziye çevirir (tekil → `[künye]`, çoklu → aynen, boş → `[]`). */
+export function toRelations<T extends RelationValue = RelationValue>(value: T | T[] | null | undefined): T[];
 export function toMetadata(entity: { seo?: SeoInfo } | null, options?: MetadataOptions): Record<string, unknown>;
 
 /* ─────────────────────────────────────────────────────── form yardımcıları */

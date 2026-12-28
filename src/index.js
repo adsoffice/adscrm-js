@@ -32,6 +32,8 @@ export {
     toMetadata,
 } from './routing.js';
 
+export { toRelations } from './relations.js';
+
 export {
     normalizeRedirectPath,
     sortRedirects,

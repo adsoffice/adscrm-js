@@ -878,7 +878,7 @@ try {
 | `image`, `file` | URL `string` |
 | `gallery` | `{ id, name, slug, images: [{ id, url, alt }] }` |
 | `category` | `[{ id, name, slug, parent_id, description, image }]` — kategorinin tüm alanları için `cms.categories()` |
-| `relation` | Sayfa hedefli: `{ id, kind: 'item', slug, type, title }` — `cms.item(type, slug)` ile çekilir · Kategori hedefli: `{ id, kind: 'category', slug, title, type, path, description, image }` — `path` doğrudan bağlantıdır (yoksa `null`) |
+| `relation` | Sayfa hedefli: `{ id, kind: 'item', slug, type, title }` — `cms.item(type, slug)` ile çekilir · Kategori hedefli: `{ id, kind: 'category', slug, title, type, path, description, image }` — `path` doğrudan bağlantıdır (yoksa `null`) · Alanda **Çoklu seçim** açıksa bu künyelerin **dizisi** (yoksa `[]`) |
 
 **İlişki alanı — sayfa mı, kategori mi?** Panelde ilişki alanının hedefi bir sitemap
 bölümü (sayfa) ya da kategoriler (tüm kategoriler veya bir bölümün kategorileri)
@@ -895,6 +895,24 @@ if (rel) {
   // Sayfa: ilişkili kaydın tamamı gerekirse ayrıca çekilir.
   const target = await cms.item(rel.type, rel.slug);
 }
+```
+
+**Çoklu seçim.** Panelde ilişki alanında "Çoklu seçim" açıksa değer tek künye değil,
+seçim sırasıyla künye **dizisidir** (seçim yoksa `[]`, silinen kayıtlar düşer).
+`toRelations()` iki biçimi de diziye çevirir; ayar sonradan değişse de kod çalışır:
+
+```jsx
+import { toRelations } from '@adsoffice/adscrm';
+
+const related = toRelations(post.ilgili); // null → [] · künye → [künye] · dizi → aynen
+
+{related.length > 0 && (
+  <ul>
+    {related.map((rel) => (
+      <li key={`${rel.kind}:${rel.id}`}>{rel.title}</li>
+    ))}
+  </ul>
+)}
 ```
 
 Çok dilli sitelerde ilişki alanını panelde **Ortak alan** yapın: seçim tüm dillerde

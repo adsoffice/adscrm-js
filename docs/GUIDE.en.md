@@ -329,7 +329,7 @@ Every field the admin adds in the **Section builder** appears as a property on t
 | `image`, `file` | URL `string` |
 | `gallery` | `{ id, name, slug, images: [{ id, url, alt }] }` |
 | `category` | `[{ id, name, slug, parent_id, description, image }]` — use `cms.categories()` for every category field |
-| `relation` | Entry: `{ id, kind: 'item', slug, type, title }` — fetch it with `cms.item(type, slug)` · Category: `{ id, kind: 'category', slug, title, type, path, description, image }` |
+| `relation` | Entry: `{ id, kind: 'item', slug, type, title }` — fetch it with `cms.item(type, slug)` · Category: `{ id, kind: 'category', slug, title, type, path, description, image }` · With **multiple selection** on: an **array** of these (`[]` if none) |
 
 **Relation field — entry or category?** In the panel a relation field targets either a
 sitemap section (entries) or categories (all categories or one section's categories).
@@ -346,6 +346,25 @@ if (rel) {
   // Entry: fetch the full linked record when needed.
   const target = await cms.item(rel.type, rel.slug);
 }
+```
+
+**Multiple selection.** When "Çoklu seçim" (multiple selection) is enabled on the relation
+field in the panel, the value is an **array** of references in selection order (`[]` when
+empty; deleted entries are dropped). `toRelations()` turns both shapes into an array, so the
+code keeps working if the setting changes later:
+
+```jsx
+import { toRelations } from '@adsoffice/adscrm';
+
+const related = toRelations(post.related); // null → [] · reference → [reference] · array → as is
+
+{related.length > 0 && (
+  <ul>
+    {related.map((rel) => (
+      <li key={`${rel.kind}:${rel.id}`}>{rel.title}</li>
+    ))}
+  </ul>
+)}
 ```
 
 On multilingual sites mark the relation field as **Shared** in the panel: one choice
